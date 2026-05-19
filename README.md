@@ -1,69 +1,151 @@
-# Movie Recommendation System
+# 🎬 Movie Recommendation System
 
-A content-based recommendation engine that understands what makes movies similar — not by ratings or popularity, but by the actual meaning in their descriptions. Built with TF-IDF and Cosine Similarity, wrapped in a clean Streamlit web app.
-
----
-
-## What It Does
-
-Type in a movie you like. Get back a list of movies that feel like it — same genre DNA, same themes, same vibe. No collaborative filtering, no black-box neural network — just clean NLP on movie metadata that you can actually reason about.
+A content-based movie recommendation engine built with a **Hybrid Model** combining TF-IDF text similarity, genre matching, IMDB ratings, and popularity — wrapped in a clean Streamlit web app with **personalization** support.
 
 ---
 
-## How It Works
+## 📌 What It Does
 
-The core idea is straightforward:
+Type in a movie you like. Get back a list of movies that feel like it — same genre DNA, same themes, same vibe. The system also learns from your ratings to personalize future recommendations.
 
-1. **Vectorize** — Each movie description is converted into a TF-IDF vector. Words that are common across all movies (like "the", "a") get penalized; words that are distinctive to specific movies get amplified.
-
-2. **Compare** — Cosine similarity measures the angle between any two movie vectors. A score of 1 means identical direction (very similar), 0 means completely unrelated.
-
-3. **Recommend** — Given an input movie, we rank all other movies by their cosine similarity score and return the top N.
-
-The TF-IDF vectorizer and similarity matrix are precomputed and saved as `.joblib` files so the app loads instantly without recomputing on every request.
+- **Offline search** — finds movies directly from the local dataset
+- **Online search** — if a movie isn't in the dataset, it fetches its description from TMDB and finds similar movies
+- **Personalization** — rate movies (1–5 stars) and the system adjusts recommendations based on your taste
 
 ---
 
-## Project Structure
+## ⚙️ How It Works
+
+### Recommendation Pipeline
+
+The hybrid model combines four signals:
+
+| Signal | Default Weight | Description |
+|---|---|---|
+| Genre Similarity | 40% | Jaccard similarity between genre sets |
+| Content (TF-IDF) | 40% | Cosine similarity on movie overviews |
+| IMDB Rating | 15% | Normalized vote average |
+| Popularity | 5% | Normalized popularity score |
+
+All weights are adjustable in real-time from the sidebar.
+
+### Personalization
+
+When you rate movies (≥ 3.5 stars), the system builds a **preference vector** by averaging the TF-IDF vectors of your liked movies. Recommendations are then re-ranked by blending the hybrid score with your preference similarity.
+
+### Online Fallback (TMDB)
+
+If a movie isn't found in the local dataset, the app queries the **TMDB API** to fetch its overview and finds similar movies from the local database using TF-IDF similarity.
+
+---
+
+## 🗂️ Project Structure
 
 ```
+netflix-recommendation-system/
 ├── analysis/
-│   └── lets_recommend.ipynb     # EDA, feature engineering, model building walkthrough
+│   └── lets_recommend.ipynb     # EDA, feature engineering, model building & saving
 ├── data/
-│   └── mymoviedb.csv            # Movie dataset with titles, descriptions, and metadata
+│   └── mymoviedb.csv            # Movie dataset (~9,827 movies)
 ├── model/
 │   ├── TF-IDF-Vectorizer.joblib # Serialized TF-IDF vectorizer
-│   └── Cosine-Similarity.joblib # Precomputed similarity matrix
-└── web-app/
-    └── app.py                   # Streamlit frontend
+│   └── Cosine-Similarity.joblib # Precomputed cosine similarity matrix
+├── web-app/
+│   ├── app.py                   # Streamlit frontend
+│   └── .env                     # API keys (not committed to git)
+├── requirements.txt
+├── cspell.json
+└── README.md
 ```
 
 ---
 
-## Getting Started
+## 🚀 Getting Started
 
-**Clone the repo**
+### 1. Clone the repository
+
 ```bash
-git clone https://github.com/rushipatil1808/Movie-Recommendation-System.git
-cd Movie-Recommendation-System
+git clone https://github.com/your-username/netflix-recommendation-system.git
+cd netflix-recommendation-system
 ```
 
-**Install dependencies**
+### 2. Install dependencies
+
 ```bash
 pip install -r requirements.txt
 ```
 
-**Run the app**
-```bash
-cd web-app
-streamlit run app.py
+> If `pip` is not recognized, use `python -m pip install -r requirements.txt`
+
+### 3. Generate model files
+
+Open `analysis/lets_recommend.ipynb` in VS Code, select a Python kernel, and **Run All cells**.
+
+This will create:
+- `model/TF-IDF-Vectorizer.joblib`
+- `model/Cosine-Similarity.joblib`
+
+### 4. (Optional) Enable online search via TMDB
+
+Create a `.env` file inside the `web-app/` folder:
+
+```
+TMDB_API_KEY=your_api_key_here
 ```
 
-Open `http://localhost:8501` in your browser — type a movie title and hit recommend.
+Get a free API key at [https://www.themoviedb.org/settings/api](https://www.themoviedb.org/settings/api)
+
+### 5. Run the app
+
+```bash
+cd web-app
+python -m streamlit run app.py
+```
+
+Open `http://localhost:8501` in your browser.
 
 ---
 
-## Tech Stack
+## 🧪 Dataset
+
+**File:** `data/mymoviedb.csv`  
+**Size:** ~9,827 movies  
+**Source:** TMDB
+
+| Column | Description |
+|---|---|
+| `Title` | Movie title |
+| `Overview` | Plot description |
+| `Genre` | Comma-separated genres |
+| `Vote_Average` | IMDB-style rating (0–10) |
+| `Vote_Count` | Number of votes |
+| `Popularity` | TMDB popularity score |
+| `Release_Date` | Release date (YYYY-MM-DD) |
+| `Original_Language` | Language code (e.g., `en`, `hi`) |
+| `Poster_Url` | URL to movie poster image |
+
+---
+
+## 🖥️ App Features
+
+### Sidebar Controls
+- **Language Filter** — filter results by English, Hindi, or Other languages
+- **Genre Weight** — how much genre similarity influences results
+- **Content Weight** — how much plot/overview similarity influences results
+- **Minimum Rating Filter** — exclude low-rated movies
+- **Personalization Strength** — how strongly your ratings influence results
+- **Your Ratings** — view, manage, and clear your saved ratings
+- **Dataset Info** — total movies, average rating, total genres
+
+### Main Interface
+- Search by movie title
+- View input movie details (title, rating, year, popularity)
+- See top 10 recommended movies with poster, rating, year, genre, and language
+- Rate any recommended movie (1–5 stars) to improve future recommendations
+
+---
+
+## 🛠️ Tech Stack
 
 | Layer | Tool |
 |---|---|
@@ -73,32 +155,37 @@ Open `http://localhost:8501` in your browser — type a movie title and hit reco
 | Visualization | matplotlib, seaborn |
 | Model persistence | joblib |
 | Web interface | Streamlit |
+| Online search | TMDB API (requests) |
+| Config | python-dotenv |
 
 ---
 
-## Model Details
+## 📊 EDA Highlights (from notebook)
 
-**TF-IDF (Term Frequency–Inverse Document Frequency)**  
-Converts raw movie text into numerical vectors where each dimension represents a word's importance — high if the word is frequent in that movie's description but rare across the whole dataset.
-
-**Cosine Similarity**  
-Measures directional similarity between two vectors, making it robust to differences in description length. Two movies with similar vocabulary will have vectors pointing in similar directions regardless of how long their descriptions are.
-
-Both the fitted vectorizer and the full similarity matrix are serialized and loaded at runtime — keeping inference fast and stateless.
+- **Top genres:** Drama, Comedy, Action, Thriller, Adventure
+- **Peak release year:** 2021 (714 films — post-COVID recovery)
+- **Most movies** have ratings between 6–8
+- **Popularity** is heavily right-skewed — a few blockbusters dominate
 
 ---
 
-## Sample Output
+## 🔒 Security Notes
+
+- Never commit your `.env` file or API keys to a public repository
+- Add `.env` to your `.gitignore`:
+  ```
+  web-app/.env
+  ```
+- User ratings are stored locally in `web-app/user_ratings.json`
+
+---
+
+## 📝 Sample Output
 
 ```
-Input:  Inception
-Output: Interstellar, The Matrix, Shutter Island, Tenet, Memento
+Input:  Spider-Man: No Way Home
+Output: The Batman, Venom: Let There Be Carnage, Black Widow,
+        Shang-Chi, Eternals, No Way Out, ...
 ```
 
 ---
-
-## Author
-
-**Mayank Chouhan**  
-B.Tech CSE | IBM Certified Data Science Professional  
-[LinkedIn](https://linkedin.com/in/mayank-chouhan-b12940288) · [GitHub](https://github.com/mynkchn)
